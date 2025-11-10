@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <title>Elektriker Preisrechner (Prototyp)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f5f5f5;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+    }
+    .wrapper {
+      background: #ffffff;
+      border-radius: 10px;
+      padding: 20px 24px;
+      margin: 20px;
+      max-width: 480px;
+      width: 100%;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.08);
+    }
+    h1 {
+      font-size: 20px;
+      margin: 0 0 6px;
+    }
+    p {
+      font-size: 13px;
+      margin: 0 0 14px;
+      color: #555;
+    }
+    label {
+      display: block;
+      font-size: 13px;
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+    select,
+    input {
+      width: 100%;
+      padding: 8px 10px;
+      margin-bottom: 10px;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      font-size: 13px;
+      box-sizing: border-box;
+      background: #fafafa;
+    }
+    button {
+      width: 100%;
+      padding: 10px;
+      border: none;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      background: #111827;
+      color: #ffffff;
+      margin-top: 4px;
+    }
+    button:hover {
+      opacity: 0.93;
+    }
+    .results {
+      margin-top: 16px;
+      padding: 10px 10px 12px;
+      border-radius: 8px;
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      font-size: 13px;
+      display: none;
+    }
+    .results h2 {
+      margin: 0 0 6px;
+      font-size: 15px;
+    }
+    .price-range {
+      font-size: 18px;
+      font-weight: bold;
+      margin-bottom: 6px;
+    }
+    .small {
+      font-size: 10px;
+      color: #888;
+      margin-top: 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrapper">
+    <h1>Elektriker Preisrechner</h1>
+    <p>Low-Fidelity-Prototyp zur transparenten Kostenschätzung für einfache Aufträge.</p>
+
+    <label for="jobType">Art des Auftrags</label>
+    <select id="jobType">
+      <option value="outlet">Steckdosen installieren/ersetzen</option>
+      <option value="light">Licht/Deckenlampe installieren</option>
+      <option value="switch">Schalter installieren/ersetzen</option>
+    </select>
+
+    <label for="quantity">Anzahl</label>
+    <input type="number" id="quantity" min="1" value="1" />
+
+    <label for="roomType">Raumtyp</label>
+    <select id="roomType">
+      <option value="standard">Wohn-/Schlafzimmer</option>
+      <option value="kitchen">Küche</option>
+      <option value="bathroom">Bad</option>
+      <option value="basement">Keller / alte Leitungen</option>
+    </select>
+
+    <label for="zip">PLZ (optional)</label>
+    <input type="text" id="zip" placeholder="z.B. 14220" />
+
+    <button id="calcBtn">Preisspanne berechnen</button>
+
+    <div id="results" class="results">
+      <h2>Geschätzte Preisspanne</h2>
+      <div id="priceRange" class="price-range"></div>
+      <div id="breakdown"></div>
+      <p class="small">
+        Nur Prototyp: Werte basieren auf einfachen Annahmen.
+        Tatsächliche Kosten können durch alte Leitungen, Zugänglichkeit
+        oder Normen abweichen.
+      </p>
+    </div>
+  </div>
+
+  <script>
+    function calc() {
+      const jobType = document.getElementById("jobType").value;
+      const quantity = Math.max(1, parseInt(document.getElementById("quantity").value || "1", 10));
+      const roomType = document.getElementById("roomType").value;
+      const zip = document.getElementById("zip").value.trim();
+
+      let baseLow, baseHigh;
+      if (jobType === "outlet") {
+        baseLow = 40; baseHigh = 60;
+      } else if (jobType === "light") {
+        baseLow = 70; baseHigh = 110;
+      } else {
+        baseLow = 30; baseHigh = 50; // switch
+      }
+
+      let roomFactor = 1.0;
+      if (roomType === "kitchen" || roomType === "bathroom") roomFactor = 1.15;
+      if (roomType === "basement") roomFactor = 1.25;
+
+      let regionFactor = 1.0;
+      if (zip && zip[0] >= "7") regionFactor = 1.15;
+      else if (zip && zip[0] <= "2") regionFactor = 0.95;
+
+      const lowTotal = baseLow * quantity * roomFactor * regionFactor;
+      const highTotal = baseHigh * quantity * roomFactor * regionFactor;
+
+      const laborShare = 0.6;
+      const materialShare = 0.25;
+      const travelShare = 0.15;
+
+      const breakdownEl = document.getElementById("breakdown");
+      const priceRangeEl = document.getElementById("priceRange");
+      const resultsEl = document.getElementById("results");
+
+      priceRangeEl.textContent =
+        lowTotal.toFixed(0) + " € - " + highTotal.toFixed(0) + " €";
+
+      breakdownEl.innerHTML =
+        "<strong>Kostenaufstellung (ca.):</strong><br>" +
+        "Arbeitszeit: " +
+        (lowTotal * laborShare).toFixed(0) + " € - " +
+        (highTotal * laborShare).toFixed(0) + " €<br>" +
+        "Material: " +
+        (lowTotal * materialShare).toFixed(0) + " € - " +
+        (highTotal * materialShare).toFixed(0) + " €<br>" +
+        "Anfahrt/Gebühren: " +
+        (lowTotal * travelShare).toFixed(0) + " € - " +
+        (highTotal * travelShare).toFixed(0) + " €";
+
+      resultsEl.style.display = "block";
+    }
+
+    document.getElementById("calcBtn").addEventListener("click", calc);
+  </script>
+</body>
+</html>
